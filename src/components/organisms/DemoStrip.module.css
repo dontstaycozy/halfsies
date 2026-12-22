@@ -1,0 +1,21 @@
+.demo {
+  position: absolute;
+  top: -5%;
+  left: 50%;
+  width: min(62%, 330px);
+  transform: translateX(-50%) rotate(5deg);
+  border-radius: 4px;
+  box-shadow: 14px 18px 0 var(--shadow);
+}
+@media (max-width: 760px) {
+  .demo {
+    position: static;
+    display: block;
+    width: min(100%, 400px);
+    max-height: 36vh;
+    margin: auto;
+    object-fit: contain;
+    transform: none;
+    box-shadow: none;
+  }
+}

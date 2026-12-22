@@ -1,0 +1,5 @@
+.save { display: grid; gap: 8px; }
+@media (max-width: 760px) {
+  .panel[data-active='false'] { display: none; }
+  .panel legend { display: none; }
+}

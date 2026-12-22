@@ -1,0 +1,55 @@
+/* --stage-* come from RoomTemplate, which makes the stage small while editing. */
+.stage {
+  position: relative;
+  border: var(--stage-border, 10px) solid var(--paper);
+  border-radius: var(--stage-radius, 26px);
+  background: var(--paper);
+  box-shadow: 0 10px 0 rgba(59, 35, 64, 0.14);
+}
+.halves {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  aspect-ratio: 1072 / 720;
+  overflow: hidden;
+  border-radius: calc(var(--stage-radius, 26px) - 10px);
+  background: #e9dfe8;
+}
+.half { position: relative; overflow: hidden; }
+.tags {
+  display: var(--stage-tags, grid);
+  grid-template-columns: 1fr 1fr;
+  padding: 8px 0 2px;
+  text-align: center;
+  font-size: 16px;
+}
+/* Out of the grid: as a grid item it would push the videos into half the height. */
+.counter { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.count {
+  position: absolute;
+  bottom: 5%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: clamp(68px, 13vw, 120px);
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: var(--paper);
+  font-family: var(--display);
+  font-size: clamp(40px, 8vw, 76px);
+  line-height: 1;
+}
+.flash {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  animation: flash 0.5s ease-out;
+}
+@keyframes flash {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}

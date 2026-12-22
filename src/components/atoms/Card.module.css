@@ -1,0 +1,2 @@
+.card { display: grid; gap: 20px; width: 100%; padding: 20px 22px; border-radius: 26px; background: var(--paper); }
+@media (max-width: 760px) { .card { padding: 14px 16px 18px; } }

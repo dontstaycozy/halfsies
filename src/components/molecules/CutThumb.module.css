@@ -1,0 +1,8 @@
+.thumb {
+  width: clamp(64px, 17vw, 134px);
+  aspect-ratio: 1072 / 720;
+  border: 3px solid transparent;
+  border-radius: 8px;
+  background: #f3e6ee;
+}
+.active { border-color: var(--hot); }

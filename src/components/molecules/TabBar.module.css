@@ -1,0 +1,5 @@
+.tabs { display: none; }
+@media (max-width: 760px) {
+  .tabs { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px; padding: 4px 16px; }
+  .tabs button { flex: none; }
+}

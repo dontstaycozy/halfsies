@@ -1,0 +1,10 @@
+.tray { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 8px; }
+.tray button {
+  min-height: 58px;
+  padding: 5px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: #fbeef3;
+  cursor: pointer;
+}
+.tray canvas { display: block; width: 100%; aspect-ratio: 1; }

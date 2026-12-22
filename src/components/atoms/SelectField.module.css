@@ -1,0 +1,14 @@
+.label { display: flex; gap: 10px; align-items: center; max-width: 100%; }
+.select {
+  flex: 1;
+  max-width: 280px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+.select:disabled { opacity: 0.45; }

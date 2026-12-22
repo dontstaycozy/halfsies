@@ -1,0 +1,38 @@
+:root {
+  color-scheme: light;
+  /* The two page colours follow the strip. See usePageColors. */
+  --left: #ffc7d6;
+  --right: #c3e1f8;
+  --ink: #3b2340;
+  --ink-soft: #543a58;
+  --hot: #d42a58;
+  --paper: #fffdfb;
+  --line: rgba(59, 35, 64, 0.28);
+  --shadow: rgba(59, 35, 64, 0.16);
+  --display: 'Jua', 'Apple SD Gothic Neo', system-ui, sans-serif;
+  --body: 'Gowun Dodum', 'Apple SD Gothic Neo', system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 17px/1.5 var(--body);
+  overflow-x: clip;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, var(--left) 50%, var(--right) 50%);
+}
+h1, h2, h3, button, legend { font-family: var(--display); font-weight: 400; }
+p { margin: 0; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

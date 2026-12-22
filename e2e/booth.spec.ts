@@ -1,0 +1,292 @@
+import { readFile } from 'node:fs/promises';
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
+
+const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+
+/** Each person gets a separate browser profile, like two real devices. */
+async function person(browser: Browser, options: Parameters<Browser['newContext']>[0] = {}) {
+  const context = await browser.newContext({ timezoneId: 'Asia/Manila', ...options });
+  const page = await context.newPage();
+  page.on('pageerror', (error) => {
+    throw error;
+  });
+  // Chrome's second fake camera crashes any tab that shows it, even an empty page. Leaves two good ones.
+  await page.addInitScript(() => {
+    const media = navigator.mediaDevices;
+    const original = media.enumerateDevices.bind(media);
+    media.enumerateDevices = async () => (await original()).filter((device) => device.label !== 'fake_device_1');
+  });
+  return page;
+}
+
+async function openBooth(page: Page, name = 'Mina') {
+  await page.goto('/');
+  await page.getByLabel('Your name').fill(name);
+  await page.getByRole('button', { name: 'Open a booth' }).click();
+  const code = page.getByText(/^[A-Z2-9]{6}$/);
+  await expect(code).toBeVisible();
+  return code.innerText();
+}
+
+async function joinBooth(page: Page, code: string, name = 'Leo') {
+  await page.goto(`/#${code}`);
+  await page.getByLabel('Your name').fill(name);
+  await page.getByRole('button', { name: 'Join' }).click();
+}
+
+const start = (page: Page) => page.getByRole('button', { name: 'Start 4 cuts' });
+const strip = (page: Page) => page.getByLabel(/^Your photo strip/);
+/** On phones the edit panels are tabs. */
+const tab = (page: Page, name: string) => page.getByRole('group', { name: 'Decorate' }).getByRole('button', { name });
+
+/** Both halves of the stage show video that is really playing. */
+const expectBothVideos = (page: Page) =>
+  expect
+    .poll(() =>
+      page.locator('video').evaluateAll(
+        (all) =>
+          all.filter((v) => {
+            const video = v as HTMLVideoElement;
+            const [track] = (video.srcObject as MediaStream | null)?.getVideoTracks() ?? [];
+            return video.videoWidth && !video.paused && track?.readyState === 'live' && !track.muted;
+          }).length,
+      ), { timeout: 15_000 })
+    .toBe(2);
+
+const booth = (page: Page) =>
+  page.evaluate(async () => {
+    const { getBooth } = await import('/src/booth/store.ts' as string);
+    const { stickers, shots, theirMirrored, cameraId } = getBooth();
+    return {
+      stickers: stickers as { x: number; y: number }[],
+      allFinal: shots.every((s: Record<string, { final: boolean }>) => s.L?.final && s.R?.final) as boolean,
+      ids: shots.map((s: Record<string, { id: string }>) => [s.L?.id, s.R?.id]) as string[][],
+      theirMirrored: theirMirrored as boolean,
+      cameraId: cameraId as string,
+    };
+  });
+
+async function takeStrip(host: Page, guest: Page) {
+  await host.getByRole('button', { name: '3', exact: true }).click();
+  await start(host).click();
+  await expect(strip(host)).toBeVisible({ timeout: 35_000 });
+  await expect(strip(guest)).toBeVisible();
+}
+
+async function download(page: Page, button: Locator, path: string) {
+  const saving = page.waitForEvent('download');
+  await button.click();
+  const file = await saving;
+  await file.saveAs(path);
+  return { name: file.suggestedFilename(), bytes: await readFile(path) };
+}
+
+test('a computer and a phone take, decorate and save a strip', async ({ browser }, testInfo) => {
+  const host = await person(browser);
+  const guest = await person(browser, { ...PHONE, timezoneId: 'Europe/Lisbon' });
+  const code = await openBooth(host);
+  await expect(start(host)).toBeDisabled();
+  await joinBooth(guest, code);
+  await Promise.all([expectBothVideos(host), expectBothVideos(guest)]);
+  const video = (await host.locator('video').first().boundingBox())!;
+  const stage = (await host.getByLabel('Live booth').boundingBox())!;
+  expect(video.height).toBeGreaterThan(stage.height * 0.8);
+  await host.screenshot({ path: testInfo.outputPath('booth.png') });
+  await guest.screenshot({ path: testInfo.outputPath('phone-booth.png') });
+  await takeStrip(host, guest);
+
+  await tab(guest, 'Date').click();
+  await expect(guest.getByLabel('Caption')).toHaveValue('Mina & Leo');
+  await guest.getByRole('button', { name: 'Both our times' }).click();
+  await expect(host.getByLabel('Left place')).toHaveValue('Manila');
+  await expect(host.getByLabel('Right place')).toHaveValue('Lisbon');
+
+  await tab(guest, 'Stickers').click();
+  await guest.getByRole('button', { name: 'Add heart' }).click();
+  await guest.getByRole('button', { name: 'Bigger' }).click();
+  await strip(guest).scrollIntoViewIfNeeded();
+  const box = (await strip(guest).boundingBox())!;
+  const [sticker] = (await booth(guest)).stickers;
+  await guest.mouse.move(box.x + sticker.x * box.width, box.y + sticker.y * box.height);
+  await guest.mouse.down();
+  await guest.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5, { steps: 8 });
+  await guest.mouse.up();
+  await expect.poll(async () => (await booth(host)).stickers[0]?.x).toBeCloseTo(0.5, 1);
+  expect((await booth(host)).stickers).toEqual((await booth(guest)).stickers);
+  expect((await booth(host)).allFinal).toBe(true);
+  expect((await booth(guest)).allFinal).toBe(true);
+  await host.screenshot({ path: testInfo.outputPath('edit.png') });
+  await guest.screenshot({ path: testInfo.outputPath('phone-edit.png'), fullPage: true });
+
+  const png = await download(
+    host,
+    host.getByRole('button', { name: 'Save the strip' }),
+    testInfo.outputPath('strip.png'),
+  );
+  expect(png.name).toMatch(/^halfsies-\d{4}-\d\d-\d\d\.png$/);
+  expect([png.bytes.readUInt32BE(16), png.bytes.readUInt32BE(20)]).toEqual([1200, 3600]);
+
+  const gif = await download(
+    host,
+    host.getByRole('button', { name: 'Save as a moving GIF' }),
+    testInfo.outputPath('strip.gif'),
+  );
+  expect(gif.name).toMatch(/\.gif$/);
+  expect(gif.bytes.toString('latin1', 0, 6)).toBe('GIF89a');
+  expect([gif.bytes.readUInt16LE(6), gif.bytes.readUInt16LE(8)]).toEqual([600, 660]);
+
+  await tab(guest, 'Retake').click();
+  await guest.getByRole('button', { name: 'Cut 2' }).click();
+  await expect(host.getByText('Retaking cut 2')).toBeVisible();
+  await expect(strip(host)).toBeVisible({ timeout: 15_000 });
+});
+
+test('the microphone is never asked for', async ({ browser }) => {
+  const page = await person(browser);
+  await page.addInitScript(() => {
+    const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = (constraints) => {
+      document.documentElement.dataset.audio = String(!!constraints?.audio);
+      return original(constraints);
+    };
+  });
+  await openBooth(page);
+  await expect(page.locator('html')).toHaveAttribute('data-audio', 'false');
+  await expect(page.getByText(/\bmic\b|mute/i)).toHaveCount(0);
+});
+
+test('a third person is turned away without disturbing the pair', async ({ browser }) => {
+  const host = await person(browser);
+  const guest = await person(browser);
+  const stranger = await person(browser);
+  const code = await openBooth(host);
+  await joinBooth(guest, code);
+  await expectBothVideos(host);
+  const partnerStream = () =>
+    host.evaluate(async () => (await import('/src/booth/store.ts' as string)).getBooth().remoteStream.id);
+  const before = await partnerStream();
+
+  await joinBooth(stranger, code, 'Nosy');
+  await expect(stranger.getByRole('alert')).toHaveText('Two people are already in that booth.');
+  expect(await partnerStream()).toBe(before);
+  await expect(host.getByText(/^Leo,/)).toBeVisible();
+  await expectBothVideos(host);
+});
+
+/** Chrome's fake cameras don't say which way they point. This gives them a front and a back, like a phone. */
+async function giveFrontAndBackCamera(page: Page) {
+  await page.addInitScript(() => {
+    const media = navigator.mediaDevices;
+    const original = media.getUserMedia.bind(media);
+    media.getUserMedia = async (constraints) => {
+      const video = constraints!.video as MediaTrackConstraints;
+      const mode = video.facingMode as string | { exact: string } | undefined;
+      const facing = (typeof mode === 'object' ? mode.exact : mode) ?? 'user';
+      const cameras = (await media.enumerateDevices()).filter((device) => device.kind === 'videoinput');
+      const deviceId = { exact: cameras[facing === 'environment' ? 1 : 0].deviceId };
+      const stream = await original({ video: { ...video, facingMode: undefined, deviceId } });
+      const [track] = stream.getVideoTracks();
+      const settings = track.getSettings.bind(track);
+      track.getSettings = () => ({ ...settings(), facingMode: facing });
+      return stream;
+    };
+  });
+}
+
+test('flipping also works when cameras do not say which way they point', async ({ browser }) => {
+  const page = await person(browser, PHONE);
+  await openBooth(page);
+  const first = (await booth(page)).cameraId;
+  await page.getByRole('button', { name: 'Flip camera' }).click();
+  await expect.poll(async () => (await booth(page)).cameraId).not.toBe(first);
+});
+
+test('both can switch cameras without restarting the call', async ({ browser }) => {
+  const host = await person(browser);
+  const guest = await person(browser, PHONE);
+  await giveFrontAndBackCamera(guest);
+  const code = await openBooth(host);
+  await joinBooth(guest, code);
+  await Promise.all([expectBothVideos(host), expectBothVideos(guest)]);
+
+  const picker = host.getByRole('combobox', { name: 'Camera' });
+  const first = await picker.inputValue();
+  const ids = await picker.locator('option').evaluateAll((all) => all.map((o) => (o as HTMLOptionElement).value));
+  const other = ids.find((id) => id !== first)!;
+  await picker.selectOption(other);
+  await expect(picker).toBeEnabled();
+  await expect(picker).toHaveValue(other);
+  // The new picture really comes from the camera that was picked.
+  expect(
+    await host.locator('video').first().evaluate(
+      (v) => ((v as HTMLVideoElement).srcObject as MediaStream).getVideoTracks()[0].getSettings().deviceId,
+    ),
+  ).toBe(other);
+
+  const before = (await booth(guest)).cameraId;
+  await guest.getByRole('button', { name: 'Flip camera' }).click();
+  await expect.poll(async () => (await booth(guest)).cameraId).not.toBe(before);
+  await Promise.all([expectBothVideos(host), expectBothVideos(guest)]);
+  // A back camera isn't a mirror, on either screen.
+  await expect.poll(async () => (await booth(host)).theirMirrored).toBe(false);
+  await guest.getByRole('button', { name: 'Flip camera' }).click();
+  await expect.poll(async () => (await booth(host)).theirMirrored).toBe(true);
+});
+
+test('a dropped connection comes back by itself', async ({ browser }) => {
+  const host = await person(browser);
+  const guest = await person(browser);
+  const code = await openBooth(host);
+  await joinBooth(guest, code);
+  await Promise.all([expectBothVideos(host), expectBothVideos(guest)]);
+  await host.getByRole('button', { name: '3', exact: true }).click();
+  await start(host).click();
+  await expect.poll(async () => (await booth(guest)).ids[0][1]).toBeTruthy();
+
+  // Cut the line in the middle of the four cuts, without any goodbye.
+  await guest.evaluate(async () => {
+    const { getConnection } = await import('/src/booth/transport.ts' as string);
+    getConnection().peerConnection.close();
+  });
+  await expect(guest.getByText('Leo is back!').or(guest.getByText('Mina is back!'))).toBeVisible({ timeout: 40_000 });
+  await Promise.all([expectBothVideos(host), expectBothVideos(guest)]);
+  // Both end up with all eight halves, including the ones taken while apart.
+  await expect.poll(async () => (await booth(host)).allFinal, { timeout: 20_000 }).toBe(true);
+  await expect.poll(async () => (await booth(guest)).allFinal).toBe(true);
+  expect((await booth(host)).ids).toEqual((await booth(guest)).ids);
+});
+
+test('a guest can reload and take the same spot', async ({ browser }) => {
+  const host = await person(browser);
+  const guest = await person(browser);
+  const code = await openBooth(host);
+  await joinBooth(guest, code);
+  await expectBothVideos(host);
+
+  await guest.reload();
+  await guest.getByRole('button', { name: 'Join' }).click();
+  await Promise.all([expectBothVideos(host), expectBothVideos(guest)]);
+});
+
+test('a host can reload, keep the code and get the photos back', async ({ browser }) => {
+  const host = await person(browser);
+  const guest = await person(browser);
+  const code = await openBooth(host);
+  await joinBooth(guest, code);
+  await expectBothVideos(host);
+  await takeStrip(host, guest);
+
+  host.on('dialog', (dialog) => dialog.accept());
+  await host.reload();
+  await host.getByRole('button', { name: `Reopen booth ${code}` }).click();
+  // The guest finds the booth again without doing anything, and hands back the photos.
+  await expect(strip(host)).toBeVisible({ timeout: 40_000 });
+  expect((await booth(host)).allFinal).toBe(true);
+});
+
+test('explains a wrong code', async ({ browser }) => {
+  const page = await person(browser);
+  await joinBooth(page, 'ZZZZ99');
+  // PeerServer holds messages for a missing peer for 5 seconds before it says so.
+  await expect(page.getByRole('alert')).toContainText('No open booth has that code', { timeout: 15_000 });
+});

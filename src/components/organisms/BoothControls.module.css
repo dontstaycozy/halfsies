@@ -1,0 +1,10 @@
+.controls {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  max-width: 100%;
+  padding: 16px 20px;
+  border-radius: 26px;
+  background: var(--paper);
+}
+.thumbs { display: flex; gap: 8px; justify-content: center; }

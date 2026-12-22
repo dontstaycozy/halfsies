@@ -1,0 +1,16 @@
+.card {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  justify-items: center;
+  padding: 5px 5px 4px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.15;
+  cursor: pointer;
+}
+.card[aria-pressed='true'] { border-color: var(--ink); background: var(--ink); color: #fff; }
+.card canvas { display: block; width: 100%; border-radius: 8px; }
