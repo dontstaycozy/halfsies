@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import styles from './Section.module.css';
 
 interface Props {
+  /** Read out by screen readers. On screen, the open tab already says it. */
   title: string;
   children: ReactNode;
 }

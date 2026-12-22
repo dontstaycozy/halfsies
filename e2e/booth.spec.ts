@@ -36,8 +36,19 @@ async function joinBooth(page: Page, code: string, name = 'Leo') {
 
 const start = (page: Page) => page.getByRole('button', { name: 'Start 4 cuts' });
 const strip = (page: Page) => page.getByLabel(/^Your photo strip/);
-/** On phones the edit panels are tabs. */
-const tab = (page: Page, name: string) => page.getByRole('group', { name: 'Decorate' }).getByRole('button', { name });
+const tabs = (page: Page) =>
+  page.getByRole('group', { name: /^(Decorate|Choose your strip)$/ }).and(page.locator('div')).getByRole('button');
+const tab = (page: Page, name: string) => tabs(page).filter({ hasText: name });
+
+/** Opens every tab and checks that the page never gets taller than the window. */
+async function expectNoScrolling(page: Page) {
+  for (const button of await tabs(page).all()) {
+    await button.click();
+    const extra = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    expect(extra, `with the ${await button.innerText()} tab open`).toBeLessThanOrEqual(0);
+  }
+  await tabs(page).first().click();
+}
 
 /** Both halves of the stage show video that is really playing. */
 const expectBothVideos = (page: Page) =>
@@ -98,6 +109,7 @@ test('a computer and a phone take, decorate and save a strip', async ({ browser 
   await tab(guest, 'Date').click();
   await expect(guest.getByLabel('Caption')).toHaveValue('Mina & Leo');
   await guest.getByRole('button', { name: 'Both our times' }).click();
+  await tab(host, 'Date').click();
   await expect(host.getByLabel('Left place')).toHaveValue('Manila');
   await expect(host.getByLabel('Right place')).toHaveValue('Lisbon');
 
@@ -139,6 +151,47 @@ test('a computer and a phone take, decorate and save a strip', async ({ browser 
   await guest.getByRole('button', { name: 'Cut 2' }).click();
   await expect(host.getByText('Retaking cut 2')).toBeVisible();
   await expect(strip(host)).toBeVisible({ timeout: 15_000 });
+});
+
+for (const [device, options] of Object.entries({
+  'small laptop': { viewport: { width: 1280, height: 640 } },
+  'narrow window': { viewport: { width: 1010, height: 700 } },
+  phone: PHONE,
+})) {
+  test(`the code and photo boxes fit on a ${device}`, async ({ browser }, testInfo) => {
+    const page = await person(browser, options);
+    const code = await openBooth(page);
+    await page.evaluate(async () => {
+      const { setBooth } = await import('/src/booth/store.ts' as string);
+      setBooth({ code: 'WMWMWM' });
+    });
+    await expect(page.getByText(code)).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath('widest.png') });
+    const text = (await page.getByText('WMWMWM', { exact: true }).boundingBox())!;
+    const card = (await page.getByText('WMWMWM', { exact: true }).locator('..').boundingBox())!;
+    expect(text.x).toBeGreaterThanOrEqual(card.x);
+    expect(text.x + text.width).toBeLessThanOrEqual(card.x + card.width);
+
+    const thumbs = page.getByRole('img', { name: /^Cut \d/ });
+    const controls = (await thumbs.first().locator('../..').boundingBox())!;
+    const [first, last] = [(await thumbs.first().boundingBox())!, (await thumbs.last().boundingBox())!];
+    expect(first.x).toBeGreaterThanOrEqual(controls.x);
+    expect(last.x + last.width).toBeLessThanOrEqual(controls.x + controls.width);
+  });
+}
+
+test('on a laptop everything fits without scrolling', async ({ browser }, testInfo) => {
+  const laptop = { viewport: { width: 1366, height: 680 } };
+  const host = await person(browser, laptop);
+  const guest = await person(browser, laptop);
+  const code = await openBooth(host);
+  await expectNoScrolling(host);
+  await host.screenshot({ path: testInfo.outputPath('laptop-booth.png') });
+  await joinBooth(guest, code);
+  await expectBothVideos(host);
+  await takeStrip(host, guest);
+  await expectNoScrolling(host);
+  await host.screenshot({ path: testInfo.outputPath('laptop-edit.png') });
 });
 
 test('the microphone is never asked for', async ({ browser }) => {

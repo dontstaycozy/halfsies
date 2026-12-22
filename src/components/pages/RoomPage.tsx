@@ -1,6 +1,13 @@
 import { useBooth } from '@/booth/store';
-import { Card } from '@/components/atoms';
-import { BoothControls, BoothStage, DesignPanel, EditPanel, RoomBar, StripEditor } from '@/components/organisms';
+import {
+  BoothControls,
+  BoothStage,
+  BoothStylePanel,
+  EditPanel,
+  RoomBar,
+  SaveActions,
+  StripEditor,
+} from '@/components/organisms';
 import { RoomTemplate } from '@/components/templates';
 
 export function RoomPage() {
@@ -11,15 +18,8 @@ export function RoomPage() {
       bar={<RoomBar />}
       stage={<BoothStage />}
       main={editing ? <StripEditor /> : <BoothControls />}
-      side={
-        editing ? (
-          <EditPanel />
-        ) : (
-          <Card>
-            <DesignPanel preview />
-          </Card>
-        )
-      }
+      side={editing ? <EditPanel key="edit" /> : <BoothStylePanel key="booth" />}
+      actions={editing && <SaveActions />}
     />
   );
 }

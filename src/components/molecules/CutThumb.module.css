@@ -1,5 +1,6 @@
 .thumb {
-  width: clamp(64px, 17vw, 134px);
+  flex: 1 1 0;
+  max-width: 134px;
   aspect-ratio: 1072 / 720;
   border: 3px solid transparent;
   border-radius: 8px;

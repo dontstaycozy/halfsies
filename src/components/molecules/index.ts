@@ -5,5 +5,5 @@ export * from './Dialog';
 export * from './OptionGroup';
 export * from './Section';
 export * from './StickerTray';
-export * from './TabBar';
+export * from './TabPanels';
 export * from './WaitingCard';

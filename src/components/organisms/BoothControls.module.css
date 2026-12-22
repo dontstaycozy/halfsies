@@ -2,9 +2,11 @@
   display: grid;
   gap: 14px;
   justify-items: center;
-  max-width: 100%;
+  width: 100%;
+  max-width: 600px;
+  margin: auto;
   padding: 16px 20px;
   border-radius: 26px;
   background: var(--paper);
 }
-.thumbs { display: flex; gap: 8px; justify-content: center; }
+.thumbs { display: flex; width: 100%; gap: 8px; justify-content: center; }

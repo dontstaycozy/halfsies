@@ -1,4 +1,5 @@
 .card {
+  container-type: inline-size;
   position: absolute;
   inset: 0;
   z-index: 2;
@@ -13,7 +14,9 @@
 .right { background: var(--right); }
 .code {
   font-family: var(--display);
-  font-size: clamp(28px, 6vw, 60px);
+  /* Sized by this card, not the window: six of the widest letters still fit. */
+  font-size: min(19cqi, 60px);
+  white-space: nowrap;
   line-height: 1;
   letter-spacing: 0.08em;
   user-select: all;
