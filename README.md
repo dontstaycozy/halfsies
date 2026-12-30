@@ -14,7 +14,8 @@ There are no accounts, no database and nothing to pay for. A booth exists only w
 - **Both time zones** on the strip
 - **Retake** a single cut
 - **Choose your camera**: flip front and back on a phone, pick a webcam on a computer
-- **Save** a 1200 × 3600 PNG, a moving GIF, or a 4×6 print sheet with two strips
+- **Save** a 1200 × 3600 PNG, or a 4×6 print sheet with two strips
+- **Picks up where you left off** when you switch to another app or tab and come back
 - **Reconnects by itself** after a network drop, and sends over any photos that were missed
 - **Survives a reload**: either person can get back into the same booth
 
@@ -114,7 +115,7 @@ src/
   hooks/            React glue
   lib/
     strip/          Drawing the strip: designs, patterns, stickers, filters
-    media/          Camera, photos, GIF, countdown sounds, wake lock
+    media/          Camera, photos, countdown sounds, wake lock
     net/            Messages, booth codes, clock sync, server settings
 ```
 

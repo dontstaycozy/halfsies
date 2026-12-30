@@ -138,15 +138,6 @@ test('a computer and a phone take, decorate and save a strip', async ({ browser 
   expect(png.name).toMatch(/^halfsies-\d{4}-\d\d-\d\d\.png$/);
   expect([png.bytes.readUInt32BE(16), png.bytes.readUInt32BE(20)]).toEqual([1200, 3600]);
 
-  const gif = await download(
-    host,
-    host.getByRole('button', { name: 'Save as a moving GIF' }),
-    testInfo.outputPath('strip.gif'),
-  );
-  expect(gif.name).toMatch(/\.gif$/);
-  expect(gif.bytes.toString('latin1', 0, 6)).toBe('GIF89a');
-  expect([gif.bytes.readUInt16LE(6), gif.bytes.readUInt16LE(8)]).toEqual([600, 660]);
-
   await tab(guest, 'Retake').click();
   await guest.getByRole('button', { name: 'Cut 2' }).click();
   await expect(host.getByText('Retaking cut 2')).toBeVisible();
@@ -284,6 +275,71 @@ test('both can switch cameras without restarting the call', async ({ browser }) 
   await expect.poll(async () => (await booth(host)).theirMirrored).toBe(false);
   await guest.getByRole('button', { name: 'Flip camera' }).click();
   await expect.poll(async () => (await booth(host)).theirMirrored).toBe(true);
+});
+
+const localStreamId = (page: Page) =>
+  page.evaluate(async () => (await import('/src/booth/store.ts' as string)).getBooth().localStream.id as string);
+/** What the page notices when you come back from another app or tab. */
+const comeBack = (page: Page) => page.evaluate(() => void document.dispatchEvent(new Event('visibilitychange')));
+
+for (const [what, breakCamera] of Object.entries({
+  'was switched off': (page: Page) =>
+    page.evaluate(async () => {
+      const { getBooth } = await import('/src/booth/store.ts' as string);
+      getBooth().localStream.getTracks()[0].stop();
+    }),
+  // Says it is on, but no new pictures arrive.
+  'is frozen': (page: Page) =>
+    page.evaluate(() => {
+      HTMLVideoElement.prototype.requestVideoFrameCallback = () => 0;
+    }),
+})) {
+  test(`the camera comes back after leaving the page when it ${what}`, async ({ browser }) => {
+    const host = await person(browser);
+    const guest = await person(browser, PHONE);
+    const code = await openBooth(host);
+    await joinBooth(guest, code);
+    await Promise.all([expectBothVideos(host), expectBothVideos(guest)]);
+
+    const [stream, camera] = [await localStreamId(guest), (await booth(guest)).cameraId];
+    await breakCamera(guest);
+    await comeBack(guest);
+    await expect.poll(() => localStreamId(guest)).not.toBe(stream);
+    expect((await booth(guest)).cameraId).toBe(camera);
+    // Moving again on both screens, without anyone pressing a button.
+    const frames = () =>
+      host.evaluate(() => [...document.querySelectorAll('video')].map((v) => v.getVideoPlaybackQuality().totalVideoFrames));
+    await expectBothVideos(guest);
+    const before = await frames();
+    await expect.poll(async () => (await frames()).every((n, i) => n > before[i] + 5)).toBe(true);
+  });
+}
+
+test('a working camera is left alone, and paused videos play again', async ({ browser }) => {
+  const page = await person(browser, PHONE);
+  await openBooth(page);
+  const stream = await localStreamId(page);
+  await page.locator('video').evaluate((v) => (v as HTMLVideoElement).pause());
+  // Also when the video is scrolled out of view.
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await comeBack(page);
+  await page.waitForTimeout(2500);
+  expect(await localStreamId(page)).toBe(stream);
+  expect(await page.locator('video').evaluate((v) => (v as HTMLVideoElement).paused)).toBe(false);
+});
+
+test('the invite is shared as one tidy message', async ({ browser }) => {
+  const page = await person(browser, PHONE);
+  await page.addInitScript(() => {
+    navigator.share = async (data) => {
+      document.documentElement.dataset.shared = JSON.stringify(data);
+    };
+  });
+  const code = await openBooth(page);
+  await page.getByRole('button', { name: 'Send the invite' }).click();
+  const shared = JSON.parse((await page.locator('html').getAttribute('data-shared'))!);
+  expect(Object.keys(shared)).toEqual(['text']);
+  expect(shared.text).toContain(`\nTap to join:\nhttp://localhost:5199/#${code}\n`);
 });
 
 test('a dropped connection comes back by itself', async ({ browser }) => {

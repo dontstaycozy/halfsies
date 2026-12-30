@@ -34,25 +34,3 @@ const GEOMETRY: Record<StripStyle['layout'], StripGeometry> = {
 };
 
 export const stripGeometry = (layout: StripStyle['layout']) => GEOMETRY[layout];
-
-interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-/** Which parts of the strip make up each frame of the GIF: one photo above the caption area. */
-export function gifFrames(layout: StripStyle['layout']): { photo: Box; footer: Box }[] {
-  const { width, height, footerY, cells } = GEOMETRY[layout];
-  const margin = layout === 'strip' ? { x: 64, y: 40 } : { x: 20, y: 20 };
-  return cells.map(({ x, y }) => ({
-    photo: {
-      x: x - margin.x,
-      y: y - margin.y,
-      width: PHOTO_WIDTH + margin.x * 2,
-      height: PHOTO_HEIGHT + margin.y * 2,
-    },
-    footer: { x: 0, y: footerY, width, height: height - footerY },
-  }));
-}

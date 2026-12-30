@@ -1,12 +1,9 @@
 import { canvasToBlob, createCanvas } from '@/lib/media/canvas';
-import { encodeGif } from '@/lib/media/gif';
 import { localMoment } from '@/lib/strip/date';
-import { gifFrames, stripGeometry } from '@/lib/strip/geometry';
+import { stripGeometry } from '@/lib/strip/geometry';
 import { paintStrip } from '@/lib/strip/paint';
 import { getBooth, say, setBooth } from './store';
 
-const GIF_WIDTH = 600;
-const GIF_FRAME_MS = 600;
 const CANVAS_ERROR = "Couldn't make the picture. Close some other tabs and try again.";
 
 /** The strip at full size, on a canvas that fits `copies` of it side by side. */
@@ -29,30 +26,6 @@ export async function saveStrip(kind: 'strip' | 'print') {
     const blob = await canvasToBlob(canvas, 'image/png');
     const saved = await deliver(blob, kind === 'print' ? '-print.png' : '.png');
     if (saved) setBooth({ saved: true });
-  } catch {
-    say(CANVAS_ERROR);
-  }
-}
-
-/** The four cuts one after another, each above the caption. */
-export async function saveGif() {
-  try {
-    const strip = await renderStrip();
-    const frames = gifFrames(getBooth().style.layout).map(({ photo, footer }) => {
-      const scale = GIF_WIDTH / photo.width;
-      const photoHeight = Math.round(photo.height * scale);
-      const footerHeight = Math.round((footer.height * GIF_WIDTH) / footer.width);
-      const { canvas, context } = createCanvas(GIF_WIDTH, photoHeight + footerHeight);
-      context.imageSmoothingQuality = 'high';
-      context.drawImage(strip, photo.x, photo.y, photo.width, photo.height, 0, 0, GIF_WIDTH, photoHeight);
-      context.drawImage(
-        strip,
-        footer.x, footer.y, footer.width, footer.height,
-        0, photoHeight, GIF_WIDTH, footerHeight,
-      );
-      return canvas;
-    });
-    await deliver(await encodeGif(frames, GIF_FRAME_MS), '.gif');
   } catch {
     say(CANVAS_ERROR);
   }

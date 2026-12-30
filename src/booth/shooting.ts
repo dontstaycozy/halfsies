@@ -22,6 +22,8 @@ export function registerVideo(side: Side, element: HTMLVideoElement | null) {
   else delete videos[side];
 }
 
+export const getVideo = (side: Side) => videos[side];
+
 let current: ShootPlan | null = null;
 export function cancelShoot() {
   current = null;

@@ -3,7 +3,7 @@ import { unlockSound } from '@/lib/media/sound';
 import { keepScreenOn } from '@/lib/media/wakeLock';
 import { getPeerOptions } from '@/lib/net/peerOptions';
 import { parseMessage, type Message } from '@/lib/net/protocol';
-import { inviteLink, newRoomCode, parseRoomCode } from '@/lib/net/roomCode';
+import { inviteLink, inviteMessage, newRoomCode, parseRoomCode } from '@/lib/net/roomCode';
 import { localZone } from '@/lib/strip/date';
 import { startCamera, stopCamera } from './camera';
 import { changeSetting, putSticker, removeSticker } from './editing';
@@ -444,17 +444,18 @@ export function backToBoothTogether() {
 export async function sendInvite() {
   const { code } = getBooth();
   const url = inviteLink(code);
-  const text = `Meet me in the photobooth! Code: ${code}`;
+  const text = inviteMessage(code, url);
   if (navigator.share && matchMedia('(pointer:coarse)').matches) {
     try {
-      await navigator.share({ text, url });
+      // The link is part of the text. Passed separately, apps glue it on or drop the text.
+      await navigator.share({ text });
       return;
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return;
     }
   }
   try {
-    await navigator.clipboard.writeText(`${text}\n${url}`);
+    await navigator.clipboard.writeText(text);
     say('Invite copied. Paste it in your chat.');
   } catch {
     say(`Send them this link: ${url}`, 12_000);

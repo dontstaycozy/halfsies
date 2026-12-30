@@ -21,8 +21,12 @@ export function VideoFeed({ stream, mirrored, onElement }: Props) {
     // Phones only start a video by themselves when it is muted, and React sets that too late.
     video.muted = true;
     video.srcObject = stream;
-    video.play().catch(() => undefined);
+    const play = () => void video.play().catch(() => undefined);
+    play();
+    // Phones pause every video when you leave the page, and don't start them again.
+    document.addEventListener('visibilitychange', play);
     return () => {
+      document.removeEventListener('visibilitychange', play);
       video.srcObject = null;
     };
   }, [stream]);

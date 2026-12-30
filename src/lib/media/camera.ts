@@ -52,6 +52,28 @@ function facingOf(mode: string | undefined, label: string): Facing | undefined {
   return /\bfront\b/i.test(label) ? 'user' : undefined;
 }
 
+/**
+ * Whether new pictures are really arriving. After a trip to another app a phone's camera can
+ * say it is on while the picture stands still, so its own word isn't enough.
+ */
+export function isDelivering(video: HTMLVideoElement, withinMs: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const [track] = (video.srcObject as MediaStream | null)?.getVideoTracks() ?? [];
+    if (track?.readyState !== 'live') return resolve(false);
+    const watchable = 'requestVideoFrameCallback' in video;
+    const timer = setTimeout(() => resolve(!watchable && !track.muted), withinMs);
+    if (!watchable) return;
+    // The first frame can be the old one shown again.
+    let frames = 0;
+    const onFrame = () => {
+      if (++frames < 3) return void video.requestVideoFrameCallback(onFrame);
+      clearTimeout(timer);
+      resolve(true);
+    };
+    video.requestVideoFrameCallback(onFrame);
+  });
+}
+
 export interface CameraInfo {
   id: string;
   label: string;
