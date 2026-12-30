@@ -1,4 +1,4 @@
-import { isDelivering, listCameras, openCamera, type Camera, type CameraChoice } from '@/lib/media/camera';
+import { isDelivering, listCameras, openAnyCamera, openCamera, type Camera, type CameraChoice } from '@/lib/media/camera';
 import { savedCamera } from './memory';
 import { getVideo } from './shooting';
 import { getBooth, mySide, say, setBooth } from './store';
@@ -27,7 +27,7 @@ async function refreshCameras() {
 /** Opens the camera unless it is already on. `stillWanted` is asked after the permission prompt. */
 export async function startCamera(stillWanted: () => boolean) {
   if (isLive(getBooth().localStream)) return;
-  const camera = await openCamera({ deviceId: savedCamera.get() ?? undefined });
+  const camera = await openAnyCamera(savedCamera.get() ?? undefined);
   if (!stillWanted()) return stopTracks(camera.stream);
   adopt(camera);
   void refreshCameras();

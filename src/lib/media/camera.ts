@@ -17,7 +17,8 @@ const NO_CAMERA = "Couldn't find a camera on this device.";
 const REASONS: Record<string, string> = {
   NotAllowedError:
     "The booth needs your camera. Allow camera access for this site in your browser, then try again. If you're inside Messenger or Instagram, open the link in Safari or Chrome instead.",
-  NotReadableError: 'Another app is using your camera. Close it, then try again.',
+  NotReadableError:
+    "Your camera won't start. Something else may be using it, such as a video call or another tab with this site. Close it, then try again.",
 };
 
 /**
@@ -50,6 +51,28 @@ function facingOf(mode: string | undefined, label: string): Facing | undefined {
   if (mode === 'user' || mode === 'environment') return mode;
   if (/\b(back|rear)\b/i.test(label)) return 'environment';
   return /\bfront\b/i.test(label) ? 'user' : undefined;
+}
+
+/**
+ * For entering a booth. The browser's first choice can be a camera that is busy or a virtual one
+ * that isn't running, so when it won't start, any other camera that does is better than none.
+ */
+export async function openAnyCamera(preferredId?: string): Promise<Camera> {
+  try {
+    return await openCamera({ deviceId: preferredId });
+  } catch (error) {
+    const name = ((error as Error).cause as Error | undefined)?.name;
+    if (name !== 'NotReadableError' && name !== 'AbortError') throw error;
+    for (const { id } of await listCameras().catch(() => [])) {
+      if (id === preferredId) continue;
+      try {
+        return await openCamera({ deviceId: id });
+      } catch {
+        // On to the next one.
+      }
+    }
+    throw error;
+  }
 }
 
 /**

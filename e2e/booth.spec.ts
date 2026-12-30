@@ -277,6 +277,39 @@ test('both can switch cameras without restarting the call', async ({ browser }) 
   await expect.poll(async () => (await booth(host)).theirMirrored).toBe(true);
 });
 
+/** Makes some cameras fail the way Windows does when another program has them. */
+async function makeBusy(page: Page, which: 'first' | 'all') {
+  await page.addInitScript((busy) => {
+    const media = navigator.mediaDevices;
+    const original = media.getUserMedia.bind(media);
+    media.getUserMedia = async (constraints) => {
+      const [first] = (await media.enumerateDevices()).filter((device) => device.kind === 'videoinput');
+      const { deviceId } = constraints!.video as { deviceId?: { exact: string } };
+      if (busy === 'all' || !deviceId || deviceId.exact === first.deviceId) {
+        throw new DOMException('Could not start video source', 'NotReadableError');
+      }
+      return original(constraints);
+    };
+  }, which);
+}
+
+test('a busy camera is skipped for one that works', async ({ browser }) => {
+  const page = await person(browser);
+  await makeBusy(page, 'first');
+  await openBooth(page);
+  const picker = page.getByRole('combobox', { name: 'Camera' });
+  await expect(picker.locator('option').nth(1)).toHaveAttribute('value', await picker.inputValue());
+});
+
+test('says so when no camera will start', async ({ browser }) => {
+  const page = await person(browser);
+  await makeBusy(page, 'all');
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Open a booth' }).click();
+  await expect(page.getByRole('alert')).toContainText("Your camera won't start");
+  await expect(page.getByRole('button', { name: 'Open a booth' })).toBeEnabled();
+});
+
 const localStreamId = (page: Page) =>
   page.evaluate(async () => (await import('/src/booth/store.ts' as string)).getBooth().localStream.id as string);
 /** What the page notices when you come back from another app or tab. */
