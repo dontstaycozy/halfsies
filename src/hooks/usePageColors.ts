@@ -2,8 +2,16 @@ import { useEffect } from 'react';
 import { useBooth } from '@/booth/store';
 import { brightness } from '@/lib/strip/color';
 
-/** Dark ink sits on the page, so very dark strip colours fall back to lilac there. */
-const readable = (color: string) => (brightness(color) < 0.4 ? '#e4d0f5' : color);
+/**
+ * Dark ink sits on the page, so dark strip colours become a pale tint of themselves there.
+ * Black has no tint worth having and turns lilac.
+ */
+function readable(color: string) {
+  if (brightness(color) >= 0.4) return color;
+  const channels = [1, 3, 5].map((i) => Number.parseInt(color.slice(i, i + 2), 16));
+  if (Math.max(...channels) - Math.min(...channels) < 24) return '#e4d0f5';
+  return `rgb(${channels.map((n) => Math.round(255 - (255 - n) * 0.35)).join(' ')})`;
+}
 
 /** The page wears the same two colours as the strip. */
 export function usePageColors() {

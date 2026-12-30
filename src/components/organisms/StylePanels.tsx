@@ -4,6 +4,7 @@ import { ColorPanel } from './ColorPanel';
 import { DatePanel } from './DatePanel';
 import { DecorationPanel } from './DecorationPanel';
 import { DesignPanel } from './DesignPanel';
+import { FestivePanel } from './FestivePanel';
 import { LookPanel } from './LookPanel';
 import { PatternPanel } from './PatternPanel';
 import { RetakePanel } from './RetakePanel';
@@ -12,6 +13,7 @@ import { StripPreview } from './StripPreview';
 
 const STYLE_TABS = [
   { name: 'Design', content: <DesignPanel /> },
+  { name: 'Festive', content: <FestivePanel /> },
   { name: 'Colours', content: <ColorPanel /> },
   { name: 'Pattern', content: <PatternPanel /> },
   { name: 'Decor', content: <DecorationPanel /> },

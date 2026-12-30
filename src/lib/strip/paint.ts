@@ -2,11 +2,13 @@ import { brightness, INK, inkOn } from './color';
 import { localMoment } from './date';
 import { HALF_WIDTH, PHOTO_HEIGHT, PHOTO_WIDTH, stripGeometry, type StripGeometry } from './geometry';
 import { applyLook } from './looks';
+import { OPTIONS } from './options';
 import { drawSticker, stickerPaths } from './stickers';
 import type { Side, StripData, StripStyle } from './types';
 
 type Context = CanvasRenderingContext2D;
 const TAU = Math.PI * 2;
+const CONFETTI = ['#f2557f', '#ffc83d', '#4fb6a8', '#8f7be8', '#5aa9e6'];
 
 function paintPattern(c: Context, pattern: StripStyle['pattern'], x: number, w: number, h: number, base: string) {
   if (pattern === 'plain') return;
@@ -39,7 +41,12 @@ function paintPattern(c: Context, pattern: StripStyle['pattern'], x: number, w: 
   c.restore();
 }
 
-function paintMotif(c: Context, motif: 'dots' | 'flowers' | 'hearts' | 'stars', x: number, y: number) {
+function paintMotif(
+  c: Context,
+  motif: 'dots' | 'flowers' | 'hearts' | 'stars' | 'snow' | 'confetti',
+  x: number,
+  y: number,
+) {
   if (motif === 'dots') {
     c.beginPath();
     c.arc(x, y, 13, 0, TAU);
@@ -51,11 +58,27 @@ function paintMotif(c: Context, motif: 'dots' | 'flowers' | 'hearts' | 'stars', 
       c.arc(x + 13 * Math.cos(angle), y + 13 * Math.sin(angle), 9, 0, TAU);
       c.fill();
     }
+  } else if (motif === 'confetti') {
+    // Looks thrown at random, but both people get exactly the same pieces.
+    const seed = Math.abs(Math.round(x * 7 + y * 13));
+    c.save();
+    c.globalAlpha = 0.6;
+    c.fillStyle = CONFETTI[seed % CONFETTI.length];
+    c.translate(x + (seed % 23) - 11, y + (seed % 17) - 8);
+    c.rotate(seed % 7);
+    if (seed % 3) c.fillRect(-5, -10, 10, 20);
+    else {
+      c.beginPath();
+      c.arc(0, 0, 8, 0, TAU);
+      c.fill();
+    }
+    c.restore();
   } else {
+    const shape = { stars: 'star', hearts: 'heart', snow: 'snowflake' } as const;
     c.save();
     c.translate(x - 19, y - 19);
     c.scale(0.38, 0.38);
-    c.fill(stickerPaths(motif === 'stars' ? 'star' : 'heart').shape);
+    c.fill(stickerPaths(shape[motif]).shape);
     c.restore();
   }
 }
@@ -150,12 +173,17 @@ function paintFooter(c: Context, data: StripData, geometry: StripGeometry, right
     }
   };
 
-  if (style.caption) {
-    const y = footerY + footer * (style.dateMode === 'off' ? 0.5 : 0.36);
-    const room = width - (style.decoration ? 420 : 150);
-    acrossBothHalves(() => fitText(c, style.caption, width / 2, y, 112, room));
-  }
-  const dateY = footerY + footer * (style.caption ? 0.66 : 0.5);
+  // A greeting takes the big top line and moves the caption below it.
+  const greeting = style.greeting && OPTIONS.greeting.find((o) => o.value === style.greeting)?.label;
+  const lines = [greeting, style.caption].filter((line) => !!line) as string[];
+  const dated = style.dateMode !== 'off';
+  const heights = lines.length === 2 ? (dated ? [0.23, 0.48] : [0.36, 0.66]) : [dated ? 0.36 : 0.5];
+  const room = width - (style.decoration ? 470 : 150);
+  lines.forEach((line, i) => {
+    const y = footerY + footer * heights[i];
+    acrossBothHalves(() => fitText(c, line, width / 2, y, i === 0 ? 112 : 80, room));
+  });
+  const dateY = footerY + footer * [0.5, 0.66, 0.71][lines.length];
   if (style.dateMode === 'one') {
     const { date } = localMoment(takenAt, zones.L, style.dateFormat);
     acrossBothHalves(() => fitText(c, date, width / 2, dateY, 66, width - 150));

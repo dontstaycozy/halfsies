@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { DESIGNS } from './options';
+import { DESIGNS, FESTIVE_DESIGNS, OPTIONS } from './options';
 import { DEFAULT_STYLE, isValidSetting, pickValidSettings, toSticker } from './style';
 
 describe('isValidSetting', () => {
   it('accepts the defaults and every ready-made design', () => {
-    for (const settings of [DEFAULT_STYLE, ...DESIGNS.map((d) => d.settings)]) {
+    for (const settings of [DEFAULT_STYLE, ...[...DESIGNS, ...FESTIVE_DESIGNS].map((d) => d.settings)]) {
       for (const [key, value] of Object.entries(settings)) expect(isValidSetting(key, value), key).toBe(true);
     }
   });
@@ -20,6 +20,10 @@ describe('isValidSetting', () => {
     ['placeLeft', 'x'.repeat(17)],
     ['flip', 'yes'],
   ])('rejects %s = %j', (key, value) => expect(isValidSetting(key, value)).toBe(false));
+});
+
+it('greetings never name a year', () => {
+  for (const { label } of OPTIONS.greeting) expect(label).not.toMatch(/\d/);
 });
 
 it('pickValidSettings keeps only the good parts', () => {

@@ -171,6 +171,35 @@ for (const [device, options] of Object.entries({
   });
 }
 
+test('a festive design and its greeting show up for both, next to the names', async ({ browser }, testInfo) => {
+  const host = await person(browser);
+  const guest = await person(browser, PHONE);
+  const code = await openBooth(host);
+  await joinBooth(guest, code);
+  await expectBothVideos(host);
+  await tab(host, 'Festive').click();
+  await host.getByRole('button', { name: 'New Year', exact: true }).click();
+  await tab(guest, 'Festive').click();
+  await expect(guest.getByRole('button', { name: 'New Year', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(guest.getByRole('combobox', { name: 'Greeting' })).toHaveValue('newYear');
+  const caption = (page: Page) =>
+    page.evaluate(async () => (await import('/src/booth/store.ts' as string)).getBooth().style.caption as string);
+  await expect.poll(() => caption(guest)).toBe('Mina & Leo');
+  await host.screenshot({ path: testInfo.outputPath('festive.png') });
+  await guest.screenshot({ path: testInfo.outputPath('festive-phone.png'), fullPage: true });
+
+  // An everyday design takes the greeting away again.
+  await tab(guest, 'Design').click();
+  await guest.getByRole('button', { name: 'Picnic' }).click();
+  await expect(host.getByRole('combobox', { name: 'Greeting' })).toHaveValue('');
+});
+
+test('in a narrow window the booth fits without scrolling', async ({ browser }) => {
+  const page = await person(browser, { viewport: { width: 1130, height: 740 } });
+  await openBooth(page);
+  await expectNoScrolling(page);
+});
+
 test('on a laptop everything fits without scrolling', async ({ browser }, testInfo) => {
   const laptop = { viewport: { width: 1366, height: 680 } };
   const host = await person(browser, laptop);

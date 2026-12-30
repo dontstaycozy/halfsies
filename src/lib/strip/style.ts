@@ -10,6 +10,7 @@ export const DEFAULT_STYLE: StripStyle = {
   pattern: 'plain',
   decoration: '',
   corners: 'square',
+  greeting: '',
   caption: '',
   dateMode: 'one',
   dateFormat: 'dot',

@@ -15,6 +15,7 @@ export interface StripStyle {
   pattern: OptionValue<'pattern'>;
   decoration: OptionValue<'decoration'>;
   corners: OptionValue<'corners'>;
+  greeting: OptionValue<'greeting'>;
   caption: string;
   dateMode: OptionValue<'dateMode'>;
   dateFormat: OptionValue<'dateFormat'>;

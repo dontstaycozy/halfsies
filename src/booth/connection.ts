@@ -21,7 +21,7 @@ import { emptyShots, getBooth, hasPhotos, say, setBooth } from './store';
 import { getCall, getConnection, send, setCall, setConnection, toPacket, type Packet } from './transport';
 
 /** Keeps our codes apart from other apps on the shared PeerJS server. Change it when the messages change. */
-const PEER_PREFIX = 'halfsies-booth-v3-';
+const PEER_PREFIX = 'halfsies-booth-v4-';
 const PING_EVERY_MS = 3000;
 const SILENT_MS = 9000;
 const LOST_MS = 14_000;

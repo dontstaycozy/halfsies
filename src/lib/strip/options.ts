@@ -20,6 +20,8 @@ export const OPTIONS = {
     { value: 'checker', label: 'Checks' },
     { value: 'flowers', label: 'Flowers' },
     { value: 'stars', label: 'Stars' },
+    { value: 'snow', label: 'Snow' },
+    { value: 'confetti', label: 'Confetti' },
   ],
   decoration: [
     { value: '', label: 'None' },
@@ -31,6 +33,22 @@ export const OPTIONS = {
     { value: 'moon', label: 'Moons' },
     { value: 'cherry', label: 'Cherries' },
     { value: 'plane', label: 'Paper planes' },
+    { value: 'tree', label: 'Trees' },
+    { value: 'snowflake', label: 'Snowflakes' },
+    { value: 'gift', label: 'Gifts' },
+    { value: 'cane', label: 'Candy canes' },
+    { value: 'santa', label: 'Santa hats' },
+    { value: 'firework', label: 'Fireworks' },
+    { value: 'popper', label: 'Party poppers' },
+  ],
+  /** Printed above the caption. No years in here, so they never go out of date. */
+  greeting: [
+    { value: '', label: 'None' },
+    { value: 'christmas', label: 'Merry Christmas!' },
+    { value: 'holidays', label: 'Happy Holidays!' },
+    { value: 'newYear', label: 'Happy New Year!' },
+    { value: 'valentine', label: "Happy Valentine's Day!" },
+    { value: 'birthday', label: 'Happy Birthday!' },
   ],
   corners: [
     { value: 'square', label: 'Square' },
@@ -75,7 +93,7 @@ export const COLORS = [
 
 export type DesignSettings = Pick<
   StripStyle,
-  'colorMode' | 'colorLeft' | 'colorRight' | 'pattern' | 'decoration' | 'corners'
+  'colorMode' | 'colorLeft' | 'colorRight' | 'pattern' | 'decoration' | 'corners' | 'greeting'
 >;
 export interface Design {
   name: string;
@@ -90,7 +108,11 @@ const design = (
   pattern: DesignSettings['pattern'],
   decoration: DesignSettings['decoration'],
   corners: DesignSettings['corners'],
-): Design => ({ name, settings: { colorMode, colorLeft, colorRight, pattern, decoration, corners } });
+  greeting: DesignSettings['greeting'] = '',
+): Design => ({
+  name,
+  settings: { colorMode, colorLeft, colorRight, pattern, decoration, corners, greeting },
+});
 
 export const DESIGNS: Design[] = [
   design('Halfsies', 'half', '#ffc7d6', '#c3e1f8', 'plain', '', 'square'),
@@ -105,4 +127,15 @@ export const DESIGNS: Design[] = [
   design('Polka', 'one', '#ffedb3', '#ffedb3', 'dots', 'star', 'square'),
   design('Classic', 'one', '#ffffff', '#ffffff', 'plain', '', 'square'),
   design('Midnight', 'one', '#26222b', '#26222b', 'stars', '', 'square'),
+];
+
+export const FESTIVE_DESIGNS: Design[] = [
+  design('Christmas', 'half', '#b3263e', '#1f6b45', 'snow', 'tree', 'round', 'christmas'),
+  design('Candy cane', 'one', '#ffffff', '#ffffff', 'stripes', 'cane', 'round', 'christmas'),
+  design('Snow day', 'half', '#c3e1f8', '#dfe6fb', 'snow', 'snowflake', 'round', 'holidays'),
+  design('New Year', 'one', '#1b2250', '#1b2250', 'stars', 'firework', 'square', 'newYear'),
+  design('Countdown', 'half', '#26222b', '#4b2e83', 'confetti', 'popper', 'square', 'newYear'),
+  design('Fresh start', 'half', '#ffd9e3', '#fff0c9', 'confetti', 'firework', 'round', 'newYear'),
+  design("Valentine's", 'half', '#ffc7d6', '#ffb0bd', 'hearts', 'heart', 'round', 'valentine'),
+  design('Birthday', 'half', '#c2ebdd', '#ffedb3', 'confetti', 'gift', 'round', 'birthday'),
 ];

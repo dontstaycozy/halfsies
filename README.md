@@ -10,7 +10,7 @@ There are no accounts, no database and nothing to pay for. A booth exists only w
 - **Live video** between the two browsers. Camera only: it never asks for the microphone
 - **Phones and computers**, in any combination
 - **Shared countdown**: both shutters fire together, even when the two device clocks disagree
-- **Decorate together**: 12 designs, colours, patterns, filters, captions and draggable stickers, all synced live
+- **Decorate together**: 20 designs (Christmas, New Year and other occasions included), colours, patterns, filters, captions and draggable stickers, all synced live
 - **Both time zones** on the strip
 - **Retake** a single cut
 - **Choose your camera**: flip front and back on a phone, pick a webcam on a computer
@@ -127,7 +127,7 @@ Three rules keep it tidy:
 
 ### Common changes
 
-- **New design or colour**: add a line to `DESIGNS` or `COLORS` in `src/lib/strip/options.ts`.
+- **New design or colour**: add a line to `DESIGNS`, `FESTIVE_DESIGNS` or `COLORS` in `src/lib/strip/options.ts`.
 - **New sticker**: add an SVG path on a 100 × 100 box to `STICKERS` in `src/lib/strip/stickers.ts`. To offer it as a decoration too, add it to `OPTIONS.decoration`.
 - **Changed the messages between browsers**: change `PEER_PREFIX` in `src/booth/connection.ts`, so old and new versions don't meet.
 
