@@ -1,5 +1,6 @@
 import { useBooth } from '@/booth/store';
 import { Toast } from '@/components/atoms';
+import { CrashGuard } from '@/components/organisms';
 import { LobbyPage, RoomPage } from '@/components/pages';
 import { usePageColors } from '@/hooks/usePageColors';
 
@@ -9,7 +10,7 @@ export function App() {
   usePageColors();
   return (
     <>
-      {inLobby ? <LobbyPage /> : <RoomPage />}
+      <CrashGuard>{inLobby ? <LobbyPage /> : <RoomPage />}</CrashGuard>
       <Toast text={toast?.text} />
     </>
   );

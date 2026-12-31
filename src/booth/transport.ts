@@ -1,5 +1,5 @@
 import type { DataConnection, MediaConnection } from 'peerjs';
-import type { Message } from '@/lib/net/protocol';
+import { parseMessage, type Message } from '@/lib/net/protocol';
 
 /** JSON plus optional photo bytes. */
 export interface Packet {
@@ -31,6 +31,12 @@ export const toPacket = (message: Message, bytes?: ArrayBuffer): Packet => ({
   json: JSON.stringify(message),
   ...(bytes && { bytes }),
 });
+
+/** Reads what arrived on a connection. The message is null when it makes no sense. */
+export function fromPacket(data: unknown): { message: Message | null; bytes?: ArrayBuffer } {
+  const packet = data as Partial<Packet> | null;
+  return { message: parseMessage(packet?.json), bytes: packet?.bytes };
+}
 
 /** Does nothing while the other person isn't connected. */
 export function send(message: Message, bytes?: ArrayBuffer) {

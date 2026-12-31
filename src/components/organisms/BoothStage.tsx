@@ -32,6 +32,8 @@ function Waiting({ side }: { side: Side }) {
       return <InviteCard side={side} text="They dropped out. Waiting for them…" />;
     case 'knocking':
       return <WaitingCard side={side} text="Knocking on the booth…" />;
+    case 'asking':
+      return <WaitingCard side={side} text="Waiting for them to let you in…" />;
     case 'reconnecting':
       return <WaitingCard side={side} text="Connection dropped. Reconnecting…" />;
     case 'closed':

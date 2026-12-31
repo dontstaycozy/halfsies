@@ -23,7 +23,14 @@ export interface ShootPlan {
 export type HeldPhotos = Record<string, string>;
 
 export type Message =
-  /** First thing each side says. */
+  /** Guest at the door. Nothing else is shared until the host answers `let-in`. */
+  | { type: 'knock'; name: string; guest: string }
+  /** The host is being asked. */
+  | { type: 'wait' }
+  | { type: 'let-in' }
+  | { type: 'declined' }
+  | { type: 'room-full' }
+  /** First thing each side says once inside. */
   | { type: 'hello'; person: Person; mirrored: boolean; photos: HeldPhotos }
   /** Host lost its strip in a reload and asks the guest for it. */
   | { type: 'want-state' }
@@ -41,7 +48,6 @@ export type Message =
   | { type: 'show-booth' }
   | { type: 'ping'; sentAt: number }
   | { type: 'pong'; sentAt: number; hostTime: number }
-  | { type: 'room-full' }
   | { type: 'bye' };
 
 type Raw = Record<string, unknown>;
@@ -84,6 +90,8 @@ export function parseMessage(json: unknown): Message | null {
   }
   if (!isObject(m)) return null;
   switch (m.type) {
+    case 'knock':
+      return { type: 'knock', name: text(m.name, 14).trim(), guest: text(m.guest, 40) };
     case 'hello': {
       if (!isObject(m.person)) return null;
       const { name, city, zone: z } = m.person;
@@ -133,9 +141,12 @@ export function parseMessage(json: unknown): Message | null {
       return isNumber(m.sentAt) && isNumber(m.hostTime)
         ? { type: 'pong', sentAt: m.sentAt, hostTime: m.hostTime }
         : null;
+    case 'wait':
+    case 'let-in':
+    case 'declined':
+    case 'room-full':
     case 'want-state':
     case 'show-booth':
-    case 'room-full':
     case 'bye':
       return { type: m.type };
     default:

@@ -7,6 +7,7 @@ There are no accounts, no database and nothing to pay for. A booth exists only w
 ## Features
 
 - **Six-character invite code**, a link that fills it in, or a QR code to scan
+- **You choose who comes in**: the host sees who is at the door before anyone sees them
 - **Live video** between the two browsers. Camera only: it never asks for the microphone
 - **Phones and computers**, in any combination
 - **Shared countdown**: both shutters fire together, even when the two device clocks disagree
@@ -49,6 +50,8 @@ Open the address it prints in two browser windows. Browsers only allow the camer
 
 Or from a terminal: `npx vercel` for a preview, then `npx vercel --prod`.
 
+Vercel runs the lint and unit tests before every build and keeps the old version online when they fail.
+
 That's all. There are no settings to fill in, no other accounts to make, and Vercel's free Hobby plan is enough.
 
 ### 2. Try it for real
@@ -60,6 +63,7 @@ Use two devices on **different** networks, for example a laptop on Wi-Fi and a p
 ## Managing it
 
 - **Update**: push to `main` and Vercel deploys it. Other branches get a preview address.
+- **Tests**: GitHub Actions runs every check, browser tests included, on each push. See the **Actions** tab. To make Vercel wait for them, open **Deployment Checks** in the project's settings and pick both checks.
 - **Undo a bad release**: in Vercel, open **Deployments**, pick the last good one and choose **Instant Rollback**.
 - **Custom domain**: **Settings → Domains**. `https` is set up for you, and the camera needs it.
 - **Update packages**: `npm outdated`, `npm update`, then `npm run check` and `npm run test:e2e`.
@@ -74,15 +78,18 @@ The browsers try to connect directly. When their networks block that, the video 
 
 ### Your own matchmaking server (optional)
 
-You don't need this. To run your own, host [PeerServer](https://github.com/peers/peerjs-server) somewhere that keeps a process running all the time, then set the `VITE_PEER_*` variables from [.env.example](.env.example) in Vercel and redeploy.
+You don't need this. To run your own, host [PeerServer](https://github.com/peers/peerjs-server) somewhere that keeps a process running all the time, then set the `VITE_PEER_*` variables from [.env.example](.env.example) in Vercel, replace `0.peerjs.com` in the `Content-Security-Policy` line of `vercel.json` with your server, and redeploy.
 
 ## Privacy
 
 - The website is only files. It has no server code that could receive or store a photo.
 - Video, photos and edits are encrypted between the two browsers, including when they pass through the PeerJS relay.
 - The PeerJS server that introduces the two browsers sees the booth code and their network addresses, never the pictures.
-- A booth holds two people. Anyone else with the code is turned away, but whoever uses the code first gets in, so only send it to the person you mean.
-- The browser remembers your name and chosen camera on your own device, and nothing else after the tab closes.
+- To find a route between the two browsers, they also ask a public Google server (STUN) for their own network address. Like any server you contact, it sees that address, but no code, name or picture. Once connected, the two browsers can see each other's network address too.
+- Nobody sees the host's camera until the host taps **Let them in**. Names are typed by the visitor and not checked, so if you aren't sure who it is, ask in your chat first.
+- A booth holds two people. Once someone is in, anyone else with the code is turned away.
+- The fonts are part of the site, so nothing is loaded from Google Fonts.
+- The browser remembers your name and chosen camera on your own device, and forgets everything else after the tab closes.
 
 ## How it works
 
@@ -102,7 +109,7 @@ The interface follows [atomic design](https://atomicdesign.bradfrost.com/).
 
 ```
 e2e/                Browser tests
-legacy/             The original single-file version, for reference
+public/             Icon and link preview image
 scripts/            Draws the link preview image
 src/
   components/
@@ -139,4 +146,7 @@ Current Chrome, Edge, Firefox and Safari 16 or newer. Browsers inside apps such 
 
 - Shared undo for stickers and settings
 - Installable app (PWA)
-- GitHub Actions running the checks on every push
+
+## License
+
+[MIT](LICENSE). The fonts, [Jua](https://fonts.google.com/specimen/Jua) and [Gowun Dodum](https://fonts.google.com/specimen/Gowun+Dodum), have their own license, the SIL Open Font License.

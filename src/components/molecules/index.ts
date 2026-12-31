@@ -2,6 +2,7 @@ export * from './ColorPalette';
 export * from './CutThumb';
 export * from './DesignCard';
 export * from './Dialog';
+export * from './DoorCard';
 export * from './OptionGroup';
 export * from './Section';
 export * from './StickerTray';

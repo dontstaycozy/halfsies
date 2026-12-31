@@ -18,6 +18,16 @@ describe('parseMessage', () => {
     });
   });
 
+  it('keeps a knock short and plain', () => {
+    expect(parse({ type: 'knock', name: ` ${'x'.repeat(50)}`, guest: 'g'.repeat(99) })).toEqual({
+      type: 'knock',
+      name: 'x'.repeat(13),
+      guest: 'g'.repeat(40),
+    });
+    expect(parse({ type: 'knock', name: {} })).toEqual({ type: 'knock', name: '', guest: '' });
+    expect(parse({ type: 'let-in', extra: 1 })).toEqual({ type: 'let-in' });
+  });
+
   it('checks a shoot plan', () => {
     const plan = { id: 'r1', startsAt: 1, seconds: 3, cuts: [0, 0, 2], takenAt: 1, zones: { L: 60 } };
     expect(parse({ type: 'shoot', plan })).toEqual({

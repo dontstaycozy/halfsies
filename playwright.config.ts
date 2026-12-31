@@ -7,7 +7,8 @@ export default defineConfig({
   timeout: 60_000,
   // Every test opens its own booth, so they can run side by side.
   fullyParallel: true,
-  workers: 5,
+  workers: process.env.CI ? 2 : 5,
+  retries: process.env.CI ? 1 : 0,
   use: {
     baseURL: 'http://localhost:5199',
     channel: 'chrome',
@@ -21,5 +22,11 @@ export default defineConfig({
   webServer: [
     { command: 'npx peerjs --port 9199 --path /booth', port: 9199 },
     { command: 'npx vite --port 5199 --strictPort --mode e2e', port: 5199 },
+    // The finished site, with the security headers it gets on Vercel.
+    {
+      command:
+        'npx vite build --mode e2e --outDir dist-e2e && npx vite preview --mode e2e --outDir dist-e2e --port 5197 --strictPort',
+      port: 5197,
+    },
   ],
 });

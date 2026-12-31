@@ -1,0 +1,20 @@
+.door {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 8;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 16px 20px;
+  border: 3px solid var(--ink);
+  border-radius: 24px;
+  background: var(--paper);
+  box-shadow: 0 10px 30px var(--shadow);
+  text-align: center;
+}
+.who { font-family: var(--display); font-size: 22px; overflow-wrap: anywhere; }
+.answers { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }

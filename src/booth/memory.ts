@@ -34,6 +34,12 @@ export const hostedCode = {
   set: (code: string | null) => write(tab, 'halfsies-hosting', code),
 };
 
+/** The guest the host let in, who can come back after a drop or a reload without asking again. */
+export const admittedGuest = {
+  get: () => read(tab, 'halfsies-admitted'),
+  set: (token: string | null) => write(tab, 'halfsies-admitted', token),
+};
+
 /** Lets the host tell a guest who reloaded apart from a third person. */
 export function guestToken(): string {
   let token = read(tab, 'halfsies-guest');

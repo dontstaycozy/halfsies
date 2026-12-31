@@ -34,6 +34,9 @@ async function joinBooth(page: Page, code: string, name = 'Leo') {
   await page.getByRole('button', { name: 'Join' }).click();
 }
 
+const door = (page: Page) => page.getByRole('region', { name: 'Someone at the door' });
+const letIn = (host: Page) => door(host).getByRole('button', { name: 'Let them in' }).click();
+
 const start = (page: Page) => page.getByRole('button', { name: 'Start 4 cuts' });
 const strip = (page: Page) => page.getByLabel(/^Your photo strip/);
 const tabs = (page: Page) =>
@@ -98,6 +101,7 @@ test('a computer and a phone take, decorate and save a strip', async ({ browser 
   const code = await openBooth(host);
   await expect(start(host)).toBeDisabled();
   await joinBooth(guest, code);
+  await letIn(host);
   await Promise.all([expectBothVideos(host), expectBothVideos(guest)]);
   const video = (await host.locator('video').first().boundingBox())!;
   const stage = (await host.getByLabel('Live booth').boundingBox())!;
@@ -176,6 +180,7 @@ test('a festive design and its greeting show up for both, next to the names', as
   const guest = await person(browser, PHONE);
   const code = await openBooth(host);
   await joinBooth(guest, code);
+  await letIn(host);
   await expectBothVideos(host);
   await tab(host, 'Festive').click();
   await host.getByRole('button', { name: 'New Year', exact: true }).click();
@@ -208,6 +213,7 @@ test('on a laptop everything fits without scrolling', async ({ browser }, testIn
   await expectNoScrolling(host);
   await host.screenshot({ path: testInfo.outputPath('laptop-booth.png') });
   await joinBooth(guest, code);
+  await letIn(host);
   await expectBothVideos(host);
   await takeStrip(host, guest);
   await expectNoScrolling(host);
@@ -234,6 +240,7 @@ test('a third person is turned away without disturbing the pair', async ({ brows
   const stranger = await person(browser);
   const code = await openBooth(host);
   await joinBooth(guest, code);
+  await letIn(host);
   await expectBothVideos(host);
   const partnerStream = () =>
     host.evaluate(async () => (await import('/src/booth/store.ts' as string)).getBooth().remoteStream.id);
@@ -280,6 +287,7 @@ test('both can switch cameras without restarting the call', async ({ browser }) 
   await giveFrontAndBackCamera(guest);
   const code = await openBooth(host);
   await joinBooth(guest, code);
+  await letIn(host);
   await Promise.all([expectBothVideos(host), expectBothVideos(guest)]);
 
   const picker = host.getByRole('combobox', { name: 'Camera' });
@@ -361,6 +369,7 @@ for (const [what, breakCamera] of Object.entries({
     const guest = await person(browser, PHONE);
     const code = await openBooth(host);
     await joinBooth(guest, code);
+  await letIn(host);
     await Promise.all([expectBothVideos(host), expectBothVideos(guest)]);
 
     const [stream, camera] = [await localStreamId(guest), (await booth(guest)).cameraId];
@@ -409,6 +418,7 @@ test('a dropped connection comes back by itself', async ({ browser }) => {
   const guest = await person(browser);
   const code = await openBooth(host);
   await joinBooth(guest, code);
+  await letIn(host);
   await Promise.all([expectBothVideos(host), expectBothVideos(guest)]);
   await host.getByRole('button', { name: '3', exact: true }).click();
   await start(host).click();
@@ -432,6 +442,7 @@ test('a guest can reload and take the same spot', async ({ browser }) => {
   const guest = await person(browser);
   const code = await openBooth(host);
   await joinBooth(guest, code);
+  await letIn(host);
   await expectBothVideos(host);
 
   await guest.reload();
@@ -444,6 +455,7 @@ test('a host can reload, keep the code and get the photos back', async ({ browse
   const guest = await person(browser);
   const code = await openBooth(host);
   await joinBooth(guest, code);
+  await letIn(host);
   await expectBothVideos(host);
   await takeStrip(host, guest);
 
@@ -453,6 +465,120 @@ test('a host can reload, keep the code and get the photos back', async ({ browse
   // The guest finds the booth again without doing anything, and hands back the photos.
   await expect(strip(host)).toBeVisible({ timeout: 40_000 });
   expect((await booth(host)).allFinal).toBe(true);
+});
+
+test('nobody sees the host before being let in', async ({ browser }, testInfo) => {
+  const host = await person(browser, PHONE);
+  const stranger = await person(browser);
+  const guest = await person(browser);
+  const code = await openBooth(host);
+  const videos = (page: Page) => page.locator('video').count();
+
+  await joinBooth(stranger, code, 'Nosy');
+  await expect(stranger.getByText('Waiting for them to let you in…')).toBeVisible();
+  await expect(door(host)).toContainText('Nosy wants to come in');
+  await host.screenshot({ path: testInfo.outputPath('door-phone.png') });
+  await stranger.screenshot({ path: testInfo.outputPath('asking.png') });
+  // Long enough for a call to have come through.
+  await stranger.waitForTimeout(2000);
+  expect([await videos(host), await videos(stranger)]).toEqual([1, 1]);
+
+  // The next in line has to wait for their own answer.
+  await joinBooth(guest, code);
+  await expect(guest.getByText('Waiting for them to let you in…')).toBeVisible();
+  await door(host).getByRole('button', { name: 'Turn away' }).click();
+  await expect(stranger.getByRole('alert')).toContainText("They didn't let you in");
+  expect(await videos(stranger)).toBe(0);
+  await expect(door(host)).toContainText('Leo wants to come in');
+  await letIn(host);
+  await expect(door(host)).toHaveCount(0);
+  await Promise.all([expectBothVideos(host), expectBothVideos(guest)]);
+});
+
+test('someone who stops waiting disappears from the door', async ({ browser }) => {
+  const host = await person(browser);
+  const guest = await person(browser);
+  const code = await openBooth(host);
+  await joinBooth(guest, code);
+  await expect(door(host)).toBeVisible();
+  await guest.getByRole('button', { name: 'Leave' }).click();
+  await expect(door(host)).toHaveCount(0, { timeout: 15_000 });
+
+  // The other way round, the guest hears that the booth is gone.
+  await joinBooth(guest, code);
+  await expect(guest.getByText('Waiting for them to let you in…')).toBeVisible();
+  await host.getByRole('button', { name: 'Leave' }).click();
+  await expect(guest.getByRole('alert')).toHaveText('They closed the booth.', { timeout: 15_000 });
+});
+
+test('a guest can still get in when the matchmaker drops out during the wait', async ({ browser }) => {
+  const host = await person(browser);
+  const guest = await person(browser);
+  await guest.addInitScript(() => {
+    const Original = WebSocket;
+    window.WebSocket = class extends Original {
+      constructor(...args: ConstructorParameters<typeof Original>) {
+        super(...args);
+        if (String(args[0]).includes('peerjs')) addEventListener('cut-the-line', () => this.close(), { once: true });
+      }
+    };
+  });
+  const code = await openBooth(host);
+  await joinBooth(guest, code);
+  await expect(door(host)).toBeVisible();
+  await guest.evaluate(() => void dispatchEvent(new Event('cut-the-line')));
+  await guest.waitForTimeout(500);
+  await letIn(host);
+  await Promise.all([expectBothVideos(host), expectBothVideos(guest)]);
+});
+
+test('after a crash the strip can still be saved', async ({ browser }, testInfo) => {
+  const host = await person(browser);
+  const guest = await person(browser);
+  const code = await openBooth(host);
+  await joinBooth(guest, code);
+  await letIn(host);
+  await expectBothVideos(host);
+  await takeStrip(host, guest);
+
+  const setCameras = (cameras: unknown) =>
+    host.evaluate(async (value) => {
+      const { setBooth } = await import('/src/booth/store.ts' as string);
+      setBooth({ view: 'booth', cameras: value });
+    }, cameras);
+  // Something the page can't be drawn with.
+  await setCameras(null);
+  await expect(host.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
+  await host.screenshot({ path: testInfo.outputPath('crash.png') });
+  const save = host.getByRole('button', { name: 'Save the strip' });
+  expect((await download(host, save, testInfo.outputPath('strip.png'))).bytes.length).toBeGreaterThan(50_000);
+  await setCameras([]);
+  await host.getByRole('button', { name: 'Try again' }).click();
+  await expectBothVideos(host);
+});
+
+test('the finished site works under its own security rules and only talks to the matchmaker', async ({ browser }, testInfo) => {
+  const site = { baseURL: 'http://localhost:5197' };
+  const host = await person(browser, site);
+  const guest = await person(browser, { ...site, ...PHONE });
+  const complaints: string[] = [];
+  const hosts = new Set<string>();
+  for (const page of [host, guest]) {
+    page.on('console', (message) => message.type() === 'error' && complaints.push(message.text()));
+    page.on('request', (request) => /^http/.test(request.url()) && hosts.add(new URL(request.url()).host));
+  }
+  const code = await openBooth(host);
+  await joinBooth(guest, code);
+  await letIn(host);
+  await Promise.all([expectBothVideos(host), expectBothVideos(guest)]);
+  await takeStrip(host, guest);
+  await download(host, host.getByRole('button', { name: 'Save the strip' }), testInfo.outputPath('strip.png'));
+  const policy = (await host.request.get('/')).headers()['content-security-policy'];
+  expect(policy).toContain("default-src 'self'");
+  const fonts = await host.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family));
+  expect([...new Set(fonts.map((name) => name.replaceAll('"', '')))].sort()).toEqual(['Gowun Dodum', 'Jua']);
+  expect(complaints).toEqual([]);
+  expect([...hosts].sort()).toEqual(['localhost:5197', 'localhost:9199']);
 });
 
 test('explains a wrong code', async ({ browser }) => {

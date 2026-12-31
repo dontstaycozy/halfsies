@@ -14,6 +14,8 @@ export type Waiting =
   | 'away'
   /** Guest: first try. */
   | 'knocking'
+  /** Guest: at the door until the host lets them in. */
+  | 'asking'
   /** Guest: trying again after a drop. */
   | 'reconnecting'
   /** Guest: gave up trying. */
@@ -33,6 +35,8 @@ export interface BoothState {
   them: Person | null;
   connected: boolean;
   waiting: Waiting | null;
+  /** Host: who is at the door. */
+  knocker: { id: string; name: string } | null;
   localStream: MediaStream | null;
   remoteStream: MediaStream | null;
   cameras: CameraInfo[];
@@ -72,6 +76,7 @@ export const useBooth = create<BoothState>()(() => ({
   them: null,
   connected: false,
   waiting: null,
+  knocker: null,
   localStream: null,
   remoteStream: null,
   cameras: [],
